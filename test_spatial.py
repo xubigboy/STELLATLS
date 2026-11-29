@@ -16,7 +16,7 @@ class SpatialTests(unittest.TestCase):
         self.assertEqual(result['unknown_count'],2)
         self.assertEqual(result['invasive_margin_count'],1)
         self.assertTrue(np.isnan(result['tls_density']))
-        self.assertTrue(np.isnan(patient_level_endpoints([],1,0)['spatial_entropy']))
+        self.assertEqual(patient_level_endpoints([],1,0)['spatial_entropy'], 0)
 
 if __name__ == '__main__': unittest.main()
 
