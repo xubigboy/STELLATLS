@@ -1,0 +1,24 @@
+{
+  "no_TLS_indicator": 0,
+  "spatial_evaluable": true,
+  "e_tls_ratio": 0.5,
+  "sfl_tls_ratio": 0.5,
+  "tls_area_fraction": 0.07500000000000001,
+  "median_tls_area_mm2": 0.15000000000000002,
+  "spatial_entropy": 0.6309297535714574,
+  "unknown_count": 0,
+  "median_signed_distance_um": 400.0,
+  "E-TLS_intratumoral_density_per_mm2": 0.5,
+  "E-TLS_invasive_margin_density_per_mm2": 0.0,
+  "E-TLS_peritumoral_density_per_mm2": 0.0,
+  "PFL-TLS_intratumoral_density_per_mm2": 0.0,
+  "PFL-TLS_invasive_margin_density_per_mm2": 0.0,
+  "PFL-TLS_peritumoral_density_per_mm2": 0.0,
+  "SFL-TLS_intratumoral_density_per_mm2": 0.0,
+  "SFL-TLS_invasive_margin_density_per_mm2": 1.0,
+  "SFL-TLS_peritumoral_density_per_mm2": 0.0,
+  "clark_evans_index": 1.414213562373095,
+  "spatial_undefined_indicator": 0,
+  "clustering_undefined_indicator": 0
+}
+
