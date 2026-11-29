@@ -60,7 +60,7 @@
       "semantic",
       "boundary"
     ],
-    "semantic_threshold": 0.55
+    "semantic_threshold": 0.5
   },
   "maturity": {
     "algorithm": "ORD-MoE",
@@ -76,7 +76,10 @@
       "gaussian_blurred_same_crop"
     ],
     "router": "learnable_feature_conditioned_moe",
-    "ordinal_logits": 2
+    "ordinal_logits": 2,
+    "final_prediction": "categorical_argmax",
+    "quality_conditioned_probability_fusion": false,
+    "crop_context_margin_fraction": 0.2
   }
 }
 
