@@ -75,7 +75,7 @@ def tumor_bed_context(
     semantic_probability: np.ndarray,
     boundary_probability: np.ndarray,
     tls_mask: np.ndarray | None = None,
-    semantic_threshold: float = 0.55,
+    semantic_threshold: float = 0.50,
 ) -> dict[str, Any]:
     semantic = np.asarray(semantic_probability, dtype=np.float32)
     boundary = np.asarray(boundary_probability, dtype=np.float32)
@@ -128,3 +128,4 @@ def entropy(probabilities: Sequence[float]) -> float:
     p = np.asarray(probabilities, dtype=np.float64)
     p = p / max(float(p.sum()), 1e-12)
     return float(-(p * np.log(np.clip(p, 1e-12, 1.0))).sum())
+
