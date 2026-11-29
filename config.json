@@ -80,6 +80,28 @@
     "final_prediction": "categorical_argmax",
     "quality_conditioned_probability_fusion": false,
     "crop_context_margin_fraction": 0.2
+  },
+  "preprocessing": {
+    "input_range": "zero_to_one",
+    "normalization": "none",
+    "imagenet_mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "imagenet_std": [
+      0.229,
+      0.224,
+      0.225
+    ]
+  },
+  "training": {
+    "epochs": 1,
+    "batch_size": 4,
+    "learning_rate": 0.001,
+    "weight_decay": 0.01,
+    "seed": 31,
+    "variant": "research"
   }
 }
 
