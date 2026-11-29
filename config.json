@@ -13,22 +13,41 @@
     "algorithm": "RAPID-TLS",
     "model": "RAPIDTLS",
     "locked_baseline": "YOLO11n-seg",
-    "encoder_channels": [24, 48, 96, 192],
+    "encoder_channels": [
+      24,
+      48,
+      96,
+      192
+    ],
     "normalization": "group_norm",
-    "atrous_dilations": [2, 4],
-    "heads": ["primary_mask", "auxiliary_mask", "boundary", "center", "objectness", "box"],
-    "tta": ["identity", "horizontal_flip", "vertical_flip"],
+    "atrous_dilations": [
+      2,
+      4
+    ],
+    "heads": [
+      "primary_mask",
+      "auxiliary_mask",
+      "boundary",
+      "center",
+      "objectness",
+      "box"
+    ],
+    "tta": [
+      "identity",
+      "horizontal_flip",
+      "vertical_flip"
+    ],
     "base_threshold": 0.55,
     "uncertainty_weight": 0.0,
     "objectness_gate": 0.05,
     "min_component_area_px": 16,
     "loss_weights": {
       "primary_bce": 0.65,
-      "dice": 0.90,
-      "tversky": 0.90,
+      "dice": 0.9,
+      "tversky": 0.9,
       "auxiliary_dice": 0.35,
-      "boundary": 0.20,
-      "center_focal": 0.10,
+      "boundary": 0.2,
+      "center_focal": 0.1,
       "objectness": 0.12,
       "box_smooth_l1": 0.05
     }
@@ -37,16 +56,52 @@
     "algorithm": "GATE-TB",
     "model": "GATETB",
     "locked_baseline": "SegFormer-B0",
-    "heads": ["semantic", "boundary"],
-    "semantic_threshold": 0.55
+    "heads": [
+      "semantic",
+      "boundary"
+    ],
+    "semantic_threshold": 0.5
   },
   "maturity": {
     "algorithm": "ORD-MoE",
     "model": "ORDMoE",
     "locked_baseline": "ConvNeXt-Tiny",
-    "classes": ["E-TLS", "PFL-TLS", "SFL-TLS"],
-    "input_views": ["rgb_crop", "gaussian_blurred_same_crop"],
-    "router": "segmentation_quality_conditioned",
-    "ordinal_logits": 2
+    "classes": [
+      "E-TLS",
+      "PFL-TLS",
+      "SFL-TLS"
+    ],
+    "input_views": [
+      "rgb_crop",
+      "gaussian_blurred_same_crop"
+    ],
+    "router": "learnable_feature_conditioned_moe",
+    "ordinal_logits": 2,
+    "final_prediction": "categorical_argmax",
+    "quality_conditioned_probability_fusion": false,
+    "crop_context_margin_fraction": 0.2
+  },
+  "preprocessing": {
+    "input_range": "zero_to_one",
+    "normalization": "none",
+    "imagenet_mean": [
+      0.485,
+      0.456,
+      0.406
+    ],
+    "imagenet_std": [
+      0.229,
+      0.224,
+      0.225
+    ]
+  },
+  "training": {
+    "epochs": 1,
+    "batch_size": 4,
+    "learning_rate": 0.001,
+    "weight_decay": 0.01,
+    "seed": 31,
+    "variant": "research"
   }
 }
+

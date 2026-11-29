@@ -12,12 +12,17 @@ def generate_candidate_tiles(
     min_tissue_fraction: float = 0.50,
     wsi_scale: float = 8.0,
 ) -> list[dict[str, Any]]:
-    """Generate coordinate-preserving tissue-qualified candidate tiles."""
+    """Generate tiles from a mask at wsi_scale downsampling.
+
+    x0/y0 are level-zero WSI coordinates; mask_x/mask_y index the input mask.
+    """
     mask = np.asarray(tissue_mask, dtype=bool)
     if mask.ndim != 2 or patch_size <= 0 or stride <= 0:
         raise ValueError("tissue_mask must be 2D and patch_size/stride must be positive")
     if not 0 <= min_tissue_fraction <= 1:
         raise ValueError("min_tissue_fraction must be in [0, 1]")
+    if not np.isfinite(wsi_scale) or wsi_scale <= 0:
+        raise ValueError("wsi_scale must be finite and positive")
     height, width = mask.shape
     ys = list(range(0, max(height - patch_size, 0) + 1, stride))
     xs = list(range(0, max(width - patch_size, 0) + 1, stride))
@@ -34,8 +39,10 @@ def generate_candidate_tiles(
             coverage = float(local.mean()) if local.size else 0.0
             if coverage >= min_tissue_fraction:
                 tiles.append({
-                    "x0": int(x),
-                    "y0": int(y),
+                    "x0": float(x * wsi_scale),
+                    "y0": float(y * wsi_scale),
+                    "mask_x": int(x),
+                    "mask_y": int(y),
                     "width": int(x1 - x),
                     "height": int(y1 - y),
                     "coverage": coverage,
@@ -55,6 +62,10 @@ def assign_spatial_compartment(signed_distance_um: float, boundary_band_um: floa
     """Assign peritumoral, invasive-margin or intratumoral compartment."""
     distance = float(signed_distance_um)
     band = abs(float(boundary_band_um))
+    if not np.isfinite(band):
+        raise ValueError("boundary_band_um must be finite")
+    if not np.isfinite(distance):
+        return "unknown"
     if distance < -band:
         return "peritumoral"
     if distance > band:
@@ -98,15 +109,17 @@ def patient_level_endpoints(
     from E-TLS and SFL-TLS ratios and is not emitted here.
     """
     count = len(nodes)
-    area = max(float(evaluable_tissue_area), 1e-12)
+    area = float(evaluable_tissue_area) if evaluable_tissue_area is not None else float("nan")
     compartment_order = ("peritumoral", "invasive_margin", "intratumoral")
     compartment_counts = {name: 0 for name in compartment_order}
     mature_count = 0
+    unknown_count = 0
     for node in nodes:
-        compartment = str(node.get("compartment", "invasive_margin"))
+        compartment = str(node.get("compartment", "unknown"))
         if compartment not in compartment_counts:
-            compartment = "invasive_margin"
-        compartment_counts[compartment] += 1
+            unknown_count += 1
+        else:
+            compartment_counts[compartment] += 1
         probabilities = np.asarray(node.get("maturity_probabilities", []), dtype=np.float64)
         if probabilities.shape == (3,):
             probabilities = probabilities / max(float(probabilities.sum()), 1e-12)
@@ -119,10 +132,12 @@ def patient_level_endpoints(
     spatial_entropy = float(-(proportions * np.log(np.clip(proportions, 1e-12, 1.0))).sum() / np.log(3.0))
     return {
         "tls_count": float(count),
-        "tls_density": float(count / area),
+        "tls_density": float(count / area) if np.isfinite(area) and area > 0 else float("nan"),
         "mature_tls_ratio": float(mature_count / max(count, 1)),
         "spatial_entropy": spatial_entropy,
         "peritumoral_count": float(compartment_counts["peritumoral"]),
         "invasive_margin_count": float(compartment_counts["invasive_margin"]),
         "intratumoral_count": float(compartment_counts["intratumoral"]),
+        "unknown_count": float(unknown_count),
     }
+

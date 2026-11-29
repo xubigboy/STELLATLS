@@ -9,7 +9,7 @@ from torch import nn
 from torch.nn import functional as F
 from torch.utils.data import DataLoader, Dataset
 
-from src.models import MaturityOrdinalModel, TLSInstanceModel, TumorBedModel
+from src.runtime import load_config, image_tensor, make_model
 from src.research import (
     GATETB,
     ORDMoE,
@@ -33,18 +33,20 @@ def tensor_image(x: np.ndarray) -> torch.Tensor:
 
 
 class NpzDataset(Dataset):
-    def __init__(self, path: Path, task: str):
+    def __init__(self, path: Path, task: str, config):
         self.data = np.load(path)
         self.task = task
-        self.images = tensor_image(self.data["image"]) if task != "maturity" else None
+        self.images = image_tensor(self.data["image"], config) if task != "maturity" else None
         if task == "maturity":
-            self.local = tensor_image(self.data["local"])
-            self.context = tensor_image(self.data["context"])
+            self.local = image_tensor(self.data["local"], config)
+            self.context = image_tensor(self.data["context"], config)
             self.labels = torch.from_numpy(self.data["label"].astype(np.int64))
         elif task == "tls":
             self.masks = torch.from_numpy(self.data["mask"].astype(np.float32))
             self.objectness = torch.from_numpy(self.data["objectness"].astype(np.float32)) if "objectness" in self.data else self.masks.flatten(1).amax(1)
-            self.box = torch.from_numpy(self.data["box"].astype(np.float32)) if "box" in self.data else torch.zeros((len(self.images), 4))
+            if "box" not in self.data or "center" not in self.data:
+                raise ValueError("TLS training requires per-instance-derived box and center targets; do not substitute zeros or a combined centroid")
+            self.box = torch.from_numpy(self.data["box"].astype(np.float32))
             self.center = torch.from_numpy(self.data["center"].astype(np.float32)) if "center" in self.data else None
         else:
             self.masks = torch.from_numpy(self.data["mask"].astype(np.float32))
@@ -111,30 +113,34 @@ def main() -> None:
     parser.add_argument("--task", choices=["tls", "tumor_bed", "maturity"], required=True)
     parser.add_argument("--data", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--epochs", type=int, default=1)
-    parser.add_argument("--batch-size", type=int, default=4)
-    parser.add_argument("--lr", type=float, default=1e-3)
+    parser.add_argument("--config", type=Path, default=Path(__file__).with_name("config.json"))
+    parser.add_argument("--epochs", type=int)
+    parser.add_argument("--batch-size", type=int, default=None)
+    parser.add_argument("--lr", type=float, default=None)
     parser.add_argument("--device", default="cpu")
-    parser.add_argument("--variant", choices=["research", "compact"], default="research")
+    parser.add_argument("--variant", choices=["research", "compact"], default=None)
     args = parser.parse_args()
 
-    device = torch.device(args.device if args.device == "cpu" or torch.cuda.is_available() else "cpu")
-    dataset = NpzDataset(args.data, args.task)
+    config = load_config(args.config)
+    settings = config["training"]
+    args.epochs = args.epochs if args.epochs is not None else int(settings["epochs"])
+    args.batch_size = args.batch_size if args.batch_size is not None else int(settings["batch_size"])
+    args.lr = args.lr if args.lr is not None else float(settings["learning_rate"])
+    args.variant = args.variant or settings["variant"]
+    if args.epochs < 1 or args.batch_size < 1 or args.lr <= 0: raise ValueError("invalid training parameters")
+    torch.manual_seed(int(settings["seed"]))
+    device = torch.device(args.device)
+    dataset = NpzDataset(args.data, args.task, config)
     loader = DataLoader(dataset, batch_size=args.batch_size, shuffle=True)
-    compact_models = {"tls": TLSInstanceModel, "tumor_bed": TumorBedModel, "maturity": MaturityOrdinalModel}
-    research_models = {
-        "tls": RAPIDTLS,
-        "tumor_bed": GATETB,
-        "maturity": ORDMoE,
-    }
-    model = (research_models if args.variant == "research" else compact_models)[args.task]().to(device)
-    optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr)
+    model = make_model(args.task, args.variant).to(device)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=float(settings["weight_decay"]))
     for epoch in range(1, args.epochs + 1):
         loss = train_epoch(model, loader, optimizer, device, args.task)
         print(f"epoch={epoch} loss={loss:.6f}")
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    torch.save({"task": args.task, "variant": args.variant, "model": model.state_dict()}, args.out)
+    torch.save({"task": args.task, "variant": args.variant, "model": model.state_dict(), "preprocessing": config["preprocessing"], "training": {"epochs": args.epochs, "batch_size": args.batch_size, "learning_rate": args.lr, "weight_decay": settings["weight_decay"], "seed": settings["seed"]}}, args.out)
 
 
 if __name__ == "__main__":
     main()
+

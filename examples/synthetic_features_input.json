@@ -1,0 +1,10 @@
+{
+  "tissue_area_mm2": 4.0,
+  "compartment_areas_mm2": {"intratumoral": 2.0, "invasive_margin": 1.0, "peritumoral": 1.0},
+  "spatial_evaluable": true,
+  "nodes": [
+    {"maturity": "E-TLS", "compartment": "intratumoral", "area_mm2": 0.2, "signed_distance_um": 600, "x_um": 0, "y_um": 0},
+    {"maturity": "SFL-TLS", "compartment": "invasive_margin", "area_mm2": 0.1, "signed_distance_um": 200, "x_um": 1000, "y_um": 0}
+  ]
+}
+
