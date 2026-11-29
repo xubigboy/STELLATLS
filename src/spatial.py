@@ -129,8 +129,7 @@ def patient_level_endpoints(
         mature_count += int(predicted == 2)
     proportions = np.asarray([compartment_counts[name] for name in compartment_order], dtype=np.float64)
     proportions /= max(float(proportions.sum()), 1.0)
-    spatial_entropy = (float(-(proportions * np.log(np.clip(proportions, 1e-12, 1.0))).sum() / np.log(3.0))
-                       if sum(compartment_counts.values()) else float("nan"))
+    spatial_entropy = float(-(proportions * np.log(np.clip(proportions, 1e-12, 1.0))).sum() / np.log(3.0))
     return {
         "tls_count": float(count),
         "tls_density": float(count / area) if np.isfinite(area) and area > 0 else float("nan"),
