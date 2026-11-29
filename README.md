@@ -33,7 +33,7 @@ python train.py --task tumor_bed --data tumor_bed_train.npz --out checkpoints/ga
 python train.py --task maturity --data maturity_train.npz --out checkpoints/ord_moe.pt
 ```
 
-Each task uses a compact `.npz` reference format. See `train.py`, `config.json`, and `output_schema.json` for the public interfaces.
+Each task uses a compact `.npz` reference format. See `train.py` and `config.json` for the public interfaces. `output_schema.json` describes the earlier reference format; it does not describe the NPZ or WSI entry-point output.
 
 
 ## Model weights
@@ -82,4 +82,9 @@ python wsi_inference.py --slide slide.tif --config config.json --tls-checkpoint 
 The HSV thresholds and blur radius in this example are placeholders that require independent validation; the manuscript does not specify all of them. The program requires these values explicitly, uses 20% bounding-box extension on each side and uses slide MPP metadata (or an explicitly supplied `--mpp` in micrometres per pixel). The specific crop geometry, HSV settings, stitched connected components, raster boundary distance, preprocessing and checkpoints must be checked against the original study. Input preprocessing must match each checkpoint; `--allow-legacy-checkpoint` only acknowledges missing metadata and does not verify it.
 
 Outputs are `maps.npz` and `summary.json`; they may contain sensitive patient data. TLS components are merged across touching tile edges, which can join adjacent objects. Boundary distances and areas are raster approximations. Missing MPP causes an error. Empty/full tumor masks, tumor touching an unprocessed area or slide edge, and incomplete tissue coverage are flagged; spatial distances are unknown when the boundary cannot be evaluated. If tissue coverage is incomplete, slide-level features and AI-TLS score are suppressed. `--max-tiles` is a smoke-test option and also suppresses slide-level features. An optional `--score-parameters` JSON may supply the six original frozen means and standard deviations; the score must be validated against original outputs. Results are per slide, not a validated multi-slide patient aggregation.
+
+
+## Synthetic feature example
+
+Run `python examples/run_synthetic_features.py` to calculate descriptors from two invented TLS objects. The expected output is `examples/synthetic_features_expected.json`. This example does not use model weights or patient data and does not validate WSI inference or the clinical score. Floating-point values may differ in their last digits across platforms.
 
