@@ -50,3 +50,9 @@ Candidate tile x0/y0 are level-zero coordinates, while mask_x/mask_y index the i
 
 The source code is distributed under the MIT License. See LICENSE for details.
 
+## Manuscript-defined feature calculations
+
+`src/clinical_features.py` calculates candidate features from already measured TLS objects and independently supplied areas. It does not perform WSI segmentation, tumor-boundary extraction or validate the measurements. Coordinates and distances must be in micrometres and areas in mm². Missing or invalid values yield NaN for affected features. Spatial entropy is zero when no objects are assigned, as specified in the manuscript; inspect `spatial_evaluable` and `unknown_count` to distinguish this case. Verify definitions and outputs against the original analysis before use.
+
+`locked_ai_tls_score` implements the manuscript's published two coefficients and standardized threshold, but requires the original development-cohort means and standard deviations as inputs. These values are not supplied in the manuscript and must not be estimated on validation data. The implementation has not been verified against the original patient-level scores. No clinical study results have been reproduced by these examples.
+
